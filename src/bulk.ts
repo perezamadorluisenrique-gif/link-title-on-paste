@@ -1,6 +1,7 @@
 // Finding and rewriting every bare web address in a note. Pure logic: no
 // `obsidian` import, so tests/ can run it under plain Node.
 
+import { t } from './i18n.ts';
 import { asBareUrl, markdownLink } from './logic.ts';
 
 export interface BareUrl {
@@ -208,8 +209,8 @@ function inTable(doc: string, offset: number): boolean {
 }
 
 export function summary(added: number, left: number): string {
-  const titles = `${added} ${added === 1 ? 'title' : 'titles'}`;
-  return left > 0 ? `Added ${titles}, ${left} left as they were.` : `Added ${titles}.`;
+  if (left > 0) return added === 1 ? t('summary.addedLeft.one', { left }) : t('summary.addedLeft.other', { count: added, left });
+  return added === 1 ? t('summary.added.one') : t('summary.added.other', { count: added });
 }
 
 /** Runs `worker` over `items` with at most `limit` in flight; `stop()` ends the launching early. */
