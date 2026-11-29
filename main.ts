@@ -14,6 +14,7 @@ import {
   parseSkipList,
 } from './src/logic.ts';
 import { findBareUrls, planRewrite, runPool, summary, uniqueUrls, withinRanges } from './src/bulk.ts';
+import { t } from './src/i18n.ts';
 import { moreDefinitions, renderMore } from './src/more-link.ts';
 
 interface LinkTitleSettings {
@@ -30,14 +31,8 @@ const DEFAULT_SETTINGS: LinkTitleSettings = {
 
 /** Names and descriptions shared by the 1.13+ declarative tab and the older `display()`. */
 const TEXT = {
-  titleOnPaste: {
-    name: 'Fetch the title when pasting a web address',
-    desc: 'When you paste a lone address, the plugin requests that page to read its title. The address is sent to the site. Turn this off to use only the commands.',
-  },
-  skipDomains: {
-    name: 'Skipped domains',
-    desc: 'One domain per line. These sites and their subdomains are never requested. Local and private addresses are always skipped.',
-  },
+  titleOnPaste: { name: t('setting.titleOnPaste.name'), desc: t('setting.titleOnPaste.desc') },
+  skipDomains: { name: t('setting.skipDomains.name'), desc: t('setting.skipDomains.desc') },
 };
 
 const TIMEOUT_MS = 10_000;
@@ -72,21 +67,21 @@ export default class LinkTitleOnPastePlugin extends Plugin {
 
     this.addCommand({
       id: 'paste-url-with-title',
-      name: 'Paste URL with title',
+      name: t('command.pasteWithTitle'),
       icon: 'clipboard-paste',
       editorCallback: (editor, ctx) => void this.pasteFromClipboard(editor, ctx),
     });
 
     this.addCommand({
       id: 'fetch-title-for-link',
-      name: 'Fetch title for the current link',
+      name: t('command.fetchTitle'),
       icon: 'link',
       editorCallback: (editor, ctx) => void this.titleUnderCursor(editor, ctx),
     });
 
     this.addCommand({
       id: 'add-titles-to-links',
-      name: 'Add titles to the links in this note or selection',
+      name: t('command.addTitles'),
       icon: 'link-2',
       editorCallback: (editor, ctx) => void this.addTitlesToAll(editor, ctx),
     });
@@ -146,7 +141,7 @@ export default class LinkTitleOnPastePlugin extends Plugin {
   private async addTitlesToAll(editor: Editor, info: MarkdownFileInfo) {
     if (this.bulk) {
       this.bulk.cancelled = true;
-      new Notice('Fetching titles cancelled.');
+      new Notice(t('notice.cancelled'));
       return;
     }
     const snapshot = editor.getValue();
@@ -162,11 +157,11 @@ export default class LinkTitleOnPastePlugin extends Plugin {
     const found = withinRanges(findBareUrls(snapshot), ranges);
     const urls = uniqueUrls(found).filter((u) => !isSkipped(u, skip));
     if (found.length === 0) {
-      new Notice('No bare web addresses found.');
+      new Notice(t('notice.noneFound'));
       return;
     }
     if (urls.length === 0) {
-      new Notice('All the addresses here are skipped or private.');
+      new Notice(t('notice.allSkipped'));
       return;
     }
 
@@ -174,14 +169,14 @@ export default class LinkTitleOnPastePlugin extends Plugin {
     this.bulk = job;
     const path = info.file?.path;
     const titles = new Map<string, string | null>();
-    const progress = new Notice(`Fetching titles: 0 of ${urls.length}`, 0);
+    const progress = new Notice(t('notice.progress', { done: 0, total: urls.length }), 0);
     try {
       await runPool(
         urls,
         PARALLEL,
         async (url) => {
           titles.set(url, await this.fetchTitle(url));
-          progress.setMessage(`Fetching titles: ${titles.size} of ${urls.length}`);
+          progress.setMessage(t('notice.progress', { done: titles.size, total: urls.length }));
         },
         () => job.cancelled,
       );
@@ -207,12 +202,12 @@ export default class LinkTitleOnPastePlugin extends Plugin {
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      new Notice('Could not read the clipboard.');
+      new Notice(t('notice.noClipboard'));
       return;
     }
     const url = asBareUrl(text);
     if (!url) {
-      new Notice('The clipboard does not hold a single web address.');
+      new Notice(t('notice.notAnAddress'));
       return;
     }
     const offset = editor.posToOffset(editor.getCursor('from'));
@@ -227,16 +222,16 @@ export default class LinkTitleOnPastePlugin extends Plugin {
     const path = info.file?.path;
     const target = findTargetInLine(editor.getLine(cursor.line), cursor.ch);
     if (!target) {
-      new Notice('No web address here.');
+      new Notice(t('notice.noAddressHere'));
       return;
     }
     if (this.skipped(target.url)) {
-      new Notice('This address is on the skip list or is not a public web page.');
+      new Notice(t('notice.onSkipList'));
       return;
     }
     const title = await this.fetchTitle(target.url);
     if (!title) {
-      new Notice('Could not find a title for this page.');
+      new Notice(t('notice.noTitle'));
       return;
     }
     // The note or the line may have changed while the page loaded; only edit if the same link is still there.
@@ -296,13 +291,13 @@ class LinkTitleSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName(TEXT.titleOnPaste.name)
       .setDesc(TEXT.titleOnPaste.desc)
-      .addToggle((t) => t.setValue(this.plugin.settings.titleOnPaste).onChange((v) => this.setControlValue('titleOnPaste', v)));
+      .addToggle((tg) => tg.setValue(this.plugin.settings.titleOnPaste).onChange((v) => this.setControlValue('titleOnPaste', v)));
 
     new Setting(containerEl)
       .setName(TEXT.skipDomains.name)
       .setDesc(TEXT.skipDomains.desc)
-      .addTextArea((t) =>
-        t
+      .addTextArea((ta) =>
+        ta
           .setPlaceholder('example.com')
           .setValue(this.plugin.settings.skipDomains)
           .onChange((v) => this.setControlValue('skipDomains', v)),
