@@ -1,9 +1,9 @@
 {
   "id": "link-title-on-paste",
   "name": "Link Title on Paste",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "minAppVersion": "1.1.1",
-  "description": "Pastes a bare URL as a Markdown link with the page title, fetched in the background and undone in one step.",
+  "description": "Paste a web address and it turns into a link with the page’s title. One command does the same for every bare link in a note. Nothing to set up, one undo gives the address back, and private addresses are never requested.",
   "author": "Siulved54",
   "authorUrl": "https://github.com/perezamadorluisenrique-gif",
   "isDesktopOnly": false

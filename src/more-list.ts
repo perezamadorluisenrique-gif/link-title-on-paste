@@ -2,7 +2,10 @@
 import type { MorePick } from './more-link.ts';
 
 export const PICKS: readonly MorePick[] = [
+	{ id: "dataview-to-bases", name: "Dataview to Bases", desc: "Convert Dataview queries into Bases." },
 	{ id: "line-editing-commands", name: "Line Editing Commands", desc: "Duplicate, join, sort and reverse lines." },
-	{ id: "url-cards", name: "URL Cards", desc: "Show web addresses as cards." },
 	{ id: "folder-counts", name: "Folder Counts", desc: "Note counts on every folder in the explorer." },
 ];
+
+/** The page of the last row of the settings block (Pro page or shop), or null for none. */
+export const PRO_PAGE: string | null = 'https://plugins.bolsterfy.com/obsidian-plugins?ref=more-link-title-on-paste';
